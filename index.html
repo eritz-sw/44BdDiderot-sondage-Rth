@@ -814,6 +814,7 @@
           </table>
         </div>
         <button class="primary" id="btnCopy">Copier en TSV (coller dans Excel)</button>
+        <button class="ghost" id="btnDownloadJson">Télécharger les données (JSON) — pour rapport Excel Smart Watteo</button>
         <button class="ghost" id="btnResetAll" style="border-color:#C00000; color:#C00000;">Tout réinitialiser (supprime toutes les réponses)</button>
         <button class="ghost" id="btnBackHome">← Retour au sondage</button>
       </div>
@@ -850,6 +851,17 @@
           );
         }
       );
+    });
+    document.getElementById("btnDownloadJson").addEventListener("click", () => {
+      const blob = new Blob([JSON.stringify(responses, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "reponses_sondage_diderot_" + new Date().toISOString().slice(0, 10) + ".json";
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
     });
     document.getElementById("btnCopy").addEventListener("click", async () => {
       const TAB = String.fromCharCode(9);
