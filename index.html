@@ -1,0 +1,956 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sondage répartiteurs et robinets thermostatiques — 44/46 boulevard Diderot</title>
+</head>
+<body style="margin:0; padding:0;">
+<div id="app"></div>
+<style>
+  :root {
+    --navy: #2D5A1B;
+    --green: #488A3F;
+    --green-lt: #7ABB42;
+    --b1: #EBF5E8;
+    --b2: #D4EBD0;
+    --b3: #B8DDB0;
+    --red: #B94A38;
+    --red-bg: #FBEAE7;
+    --ink: #26331F;
+    --grey: #6b7568;
+  }
+  * { box-sizing: border-box; }
+  #app {
+    font-family: Arial, Helvetica, sans-serif;
+    max-width: 480px;
+    margin: 0 auto;
+    color: var(--ink);
+    background: #ffffff;
+    min-height: 100%;
+    padding-bottom: 40px;
+  }
+  .topbar {
+    background: var(--navy);
+    color: #fff;
+    padding: 14px 18px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    border-radius: 0 0 14px 14px;
+  }
+  .topbar .mark {
+    width: 30px; height: 30px; border-radius: 50%;
+    background: var(--green-lt);
+    display: flex; align-items: center; justify-content: center;
+    font-weight: bold; color: var(--navy); font-size: 15px;
+    touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+    position: relative;
+  }
+  .topbar .mark::after {
+    content: ""; position: absolute; top: -10px; left: -10px; right: -10px; bottom: -10px;
+  }
+  .topbar .brand { font-size: 13px; letter-spacing: 0.06em; opacity: 0.85; text-transform: uppercase; }
+  .topbar .title { font-size: 16px; font-weight: bold; margin-top: 1px; }
+  .card {
+    margin: 18px 16px;
+    padding: 18px;
+    border: 1px solid var(--b3);
+    border-radius: 14px;
+    background: #fff;
+  }
+  .lead { font-size: 14.5px; color: var(--grey); margin-bottom: 14px; line-height: 1.4; }
+  label.field-label { display: block; font-weight: bold; font-size: 14px; margin-bottom: 6px; color: var(--navy); }
+  input[type=text], input[type=tel], input[type=email], select {
+    width: 100%; font-size: 17px; padding: 12px 14px; border: 2px solid var(--b3);
+    border-radius: 10px; color: var(--navy); background: #fff; font-family: Arial, Helvetica, sans-serif;
+  }
+  select { font-weight: bold; appearance: none; -webkit-appearance: none;
+    background-repeat: no-repeat; background-position: right 14px center; padding-right: 34px;
+  }
+  input[type=text].center, input[type=tel].center { text-align: center; font-size: 22px; font-weight: bold; letter-spacing: 0.04em; }
+  input:focus, select:focus { outline: none; border-color: var(--green); }
+  .field { margin-bottom: 14px; }
+  .hint { font-size: 12.5px; color: var(--grey); margin-top: 8px; text-align: center; }
+  .hint.left { text-align: left; }
+  button.primary {
+    width: 100%; margin-top: 16px; background: var(--green); color: #fff; border: none;
+    padding: 15px; font-size: 16px; font-weight: bold; border-radius: 10px; cursor: pointer;
+  }
+  button.primary:disabled { background: #b9c4b3; cursor: not-allowed; }
+  button.primary:active:not(:disabled) { background: var(--navy); }
+  button.ghost {
+    width: 100%; margin-top: 10px; background: none; color: var(--grey); border: none;
+    padding: 10px; font-size: 14px; cursor: pointer; text-decoration: underline;
+  }
+  .error-box {
+    background: var(--red-bg); border: 1px solid var(--red); color: #7A3226;
+    padding: 12px 14px; border-radius: 10px; font-size: 14px; margin-top: 12px;
+  }
+  .confirm-box {
+    background: var(--b1); border: 1px solid var(--green); border-radius: 12px;
+    padding: 16px; text-align: center; margin-top: 6px;
+  }
+  .confirm-box .lotnum { font-size: 24px; font-weight: bold; color: var(--navy); }
+  .confirm-box .lottype { font-size: 15px; color: var(--ink); margin-top: 4px; }
+  .confirm-box .lotmeta { font-size: 12px; color: var(--grey); margin-top: 6px; }
+  .row-buttons { display: flex; gap: 10px; margin-top: 16px; }
+  .row-buttons button { flex: 1; }
+  button.secondary {
+    background: #fff; border: 2px solid var(--b3); color: var(--grey);
+    padding: 13px; font-size: 15px; font-weight: bold; border-radius: 10px; cursor: pointer;
+  }
+  .choice-list { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
+  .choice-item {
+    border: 2px solid var(--b3); border-radius: 10px; padding: 13px 14px; cursor: pointer;
+    font-weight: bold; color: var(--navy); font-size: 15px;
+  }
+  .choice-item:active { background: var(--b1); }
+  .qblock { margin-bottom: 22px; }
+  .qtitle { font-weight: bold; font-size: 15.5px; color: var(--navy); margin-bottom: 10px; }
+  .stepper { display: flex; align-items: center; justify-content: center; gap: 18px; }
+  .stepper button {
+    width: 46px; height: 46px; border-radius: 50%; border: 2px solid var(--green);
+    background: #fff; color: var(--green); font-size: 22px; font-weight: bold; cursor: pointer;
+  }
+  .stepper button:active { background: var(--b1); }
+  .stepper .val { font-size: 30px; font-weight: bold; color: var(--navy); min-width: 46px; text-align: center; }
+  .pills { display: flex; gap: 10px; }
+  .pill {
+    flex: 1; padding: 14px; text-align: center; border-radius: 10px; border: 2px solid var(--b3);
+    font-weight: bold; color: var(--grey); cursor: pointer; font-size: 15px;
+  }
+  .pill.active-yes { border-color: var(--green); background: var(--b1); color: var(--navy); }
+  .pill.active-no { border-color: #c8c0b8; background: #f3f1ee; color: var(--ink); }
+  .price-note {
+    margin-top: 12px; background: var(--b2); border-radius: 10px; padding: 10px 12px;
+    font-size: 13.5px; color: var(--ink); text-align: center;
+  }
+  .price-note b { color: var(--navy); }
+  .section-label {
+    font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--green);
+    font-weight: bold; margin: 4px 0 10px;
+  }
+  .divider { border: none; border-top: 1px solid var(--b1); margin: 18px 0; }
+  .thankyou { text-align: center; padding: 10px 4px 4px; }
+  .thankyou .big-check {
+    width: 62px; height: 62px; border-radius: 50%; background: var(--green);
+    color: #fff; font-size: 32px; display: flex; align-items: center; justify-content: center;
+    margin: 0 auto 14px;
+  }
+  .thankyou h3 { color: var(--navy); margin: 6px 0; }
+  .summary-line { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid var(--b1); font-size: 14.5px; }
+  .summary-line b { color: var(--navy); }
+  .footer-admin {
+    text-align: center; margin-top: 24px; font-size: 11.5px; color: #b7bdb2;
+  }
+  .footer-admin a { color: #b7bdb2; }
+  .admin-wrap { padding: 16px; }
+  .admin-progress {
+    background: var(--b1); border-radius: 10px; padding: 12px 14px; margin-bottom: 14px;
+  }
+  .admin-progress .bar-bg { background: #dfe8db; border-radius: 6px; height: 10px; overflow: hidden; margin-top: 8px; }
+  .admin-progress .bar-fg { background: var(--green); height: 100%; }
+  .table-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; border: 1px solid var(--b1); border-radius: 8px; }
+  table.admin-table { width: 100%; border-collapse: collapse; font-size: 12px; min-width: 620px; }
+  table.admin-table th, table.admin-table td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--b1); white-space: nowrap; }
+  table.admin-table th { color: var(--navy); font-size: 10.5px; text-transform: uppercase; background: var(--b1); position: sticky; top: 0; }
+  .totals { display: flex; gap: 8px; margin: 14px 0; }
+  .totals .tbox { flex: 1; background: var(--b1); border-radius: 10px; padding: 10px; text-align: center; }
+  .totals .tbox .n { font-size: 20px; font-weight: bold; color: var(--navy); }
+  .totals .tbox .l { font-size: 10.5px; color: var(--grey); }
+  .spin { text-align:center; padding: 30px; color: var(--grey); }
+</style>
+<script>
+(function () {
+  // [numero de lot, designation, etage, position de la porte (formulation du reglement de copropriete)]
+  const LOTS = [
+    ["0027","Appartement","4e étage","gauche gauche"],
+    ["0012","Appartement","1er étage","face droite"],
+    ["0013","Appartement","1er étage","gauche face"],
+    ["0014","Appartement","1er étage","gauche gauche"],
+    ["0015","Appartement (4 pièces)","2e étage","droite face"],
+    ["0041","Chambre","7e étage","face gauche"],
+    ["0037","Appartement","6e étage","gauche gauche"],
+    ["0011","Appartement","1er étage","droite face"],
+    ["0021","Appartement","3e étage","gauche face"],
+    ["0028","Appartement","5e étage","droite droite"],
+    ["0019","Appartement","3e étage","droite face"],
+    ["0034","Appartement","6e étage","droite face"],
+    ["0044","Logement","7e étage","gauche gauche"],
+    ["0029","Appartement","5e étage","droite face"],
+    ["0038","Logement","7e étage","droite droite"],
+    ["0010","Logement","1er étage","droite droite"],
+    ["0025","Appartement","4e étage","face droite"],
+    ["0020","Appartement","3e étage","face droite"],
+    ["0031","Appartement","5e étage","gauche face"],
+    ["0032","Appartement","5e étage","gauche gauche"],
+    ["0040","Appartement","7e étage","face droite"],
+    ["0042","Studio","7e étage","gauche face droite"],
+    ["0081","Studio","7e étage","droite face gauche"],
+    ["0009","Boutique","RC","droite"],
+    ["0007","Local commercial","RC","droite"],
+    ["0084","Souplex","RC","gauche"],
+    ["0005","Boutique + logement + sous-sol","RC","gauche"],
+    ["0017","Appartement","2e étage","gauche face"],
+    ["0004","Boutique","RC","gauche"],
+    ["0003","Boutique + logement","RC","gauche"],
+    ["0030","Appartement","5e étage","face droite"],
+    ["0043","Logement","7e étage","gauche face"],
+    ["0022","Appartement","3e étage","gauche gauche"],
+    ["0039","Logement","7e étage","droite face"],
+    ["0026","Appartement","4e étage","gauche face"],
+    ["0016","Appartement","2e étage","face droite"],
+    ["0024","Appartement","4e étage","droite face"],
+    ["0033","Appartement","6e étage","droite droite"],
+    ["0035","Appartement","6e étage","face droite"],
+    ["0001","Boutique + local","RC","gauche"],
+    ["0018","Appartement","3e étage","droite droite"],
+    ["0036","Appartement","6e étage","gauche face"],
+    ["0008","Boutique + chambre","RC","droite"],
+    ["0082","Appartement","2e étage","droite droite"],
+    ["0023","Appartement","4e étage","droite droite"],
+    ["0006","Boutique + sous-sol","RC","droite"],
+    ["0002","Boutique","RC","gauche"],
+  ];
+  const ETAGE_ORDER = ["RC","1er étage","2e étage","3e étage","4e étage","5e étage","6e étage","7e étage"];
+  // Robinet thermostatique manuel — forfait unique fusionnant plomberie + fourniture/pose,
+  // facturé par le syndic via OCEA dans le tarif groupé voté résolution 20.2 (voir note d'information).
+  // S'applique à tout radiateur équipé, manuel ou connecté.
+  const PRICE_MANUEL_TTC = 106.56;
+  function fmtEUR(n) {
+    return n.toLocaleString("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  }
+  // TADO X clé en main : grille officielle 1 à 7 radiateurs, prix TTC pour le lot
+  // (159, 234, 309, 384, 459, 534, 609 -> progression exacte de 75€ TTC / radiateur)
+  const TADO_BASE = 159;
+  const TADO_STEP = 75;
+  function tadoPriceTTC(n) {
+    if (!n || n <= 0) return 0;
+    return TADO_BASE + TADO_STEP * (n - 1);
+  }
+  function manuelTotalTTC(n) {
+    if (!n || n <= 0) return 0;
+    return n * PRICE_MANUEL_TTC;
+  }
+  // Option connectée = robinet manuel (via syndic) + offre TADO clé en main (facturée directement
+  // par Smart Watteo). Le tarif TADO intègre déjà une remise correspondant au robinet manuel non
+  // conservé — cette remise n'est pas visible séparément (voir note d'information).
+  function connecteTotalTTC(n) {
+    return tadoPriceTTC(n) + manuelTotalTTC(n);
+  }
+  // URL du backend (Cloudflare Worker) — à remplacer une fois déployé, voir GUIDE_DEPLOIEMENT.md
+  const API_BASE = "https://diderot-sondage-api.eritz.workers.dev";
+  const ADMIN_CODE_HEADER = "X-Admin-Code";
+
+  function cap(s) {
+    return s.charAt(0).toUpperCase() + s.slice(1);
+  }
+
+  function lotByNum(num) {
+    const norm = num.trim().replace(/[^0-9]/g, "").padStart(4, "0");
+    return LOTS.find((l) => l[0] === norm) || null;
+  }
+  function etagesDisponibles() {
+    const set = new Set(LOTS.map((l) => l[2]));
+    return ETAGE_ORDER.filter((e) => set.has(e));
+  }
+  function portesPourEtage(etage) {
+    const set = new Set(LOTS.filter((l) => l[2] === etage).map((l) => l[3]));
+    return [...set].sort();
+  }
+  function candidatsPour(etage, porte) {
+    return LOTS.filter((l) => l[2] === etage && l[3] === porte);
+  }
+
+  const app = document.getElementById("app");
+  let state = {
+    screen: "identity",
+    mode: "floor",
+    etage: "",
+    porte: "",
+    lotInput: "",
+    dupCandidates: null,
+    dupGroup: null,
+    dupInput: "",
+    dupError: null,
+    lot: null,
+    existing: null,
+    nom: "",
+    prenom: "",
+    email: "",
+    telephone: "",
+    radiators: 3,
+    wantsThermo: null,
+    thermoQty: 3,
+    thermoType: "manuel",
+    error: null,
+    adminCode: null,
+  };
+
+  function setState(patch) {
+    state = Object.assign({}, state, patch);
+    render();
+  }
+
+  async function loadExisting(lotNum) {
+    try {
+      const res = await fetch(API_BASE + "/check?lot=" + encodeURIComponent(lotNum));
+      if (!res.ok) return null;
+      return await res.json();
+    } catch (e) {
+      return null;
+    }
+  }
+
+  async function saveResponse() {
+    const payload = {
+      lot: state.lot[0],
+      type: state.lot[1],
+      etage: state.lot[2],
+      porte: state.lot[3],
+      nom: state.nom.trim(),
+      prenom: state.prenom.trim(),
+      email: state.email.trim(),
+      telephone: state.telephone.trim(),
+      radiators: state.radiators,
+      wantsThermo: state.wantsThermo,
+      thermoQty: state.wantsThermo ? state.thermoQty : 0,
+      thermoType: state.wantsThermo ? state.thermoType : null,
+      thermoAmount: state.wantsThermo
+        ? (state.thermoType === "connecte" ? connecteTotalTTC(state.thermoQty) : manuelTotalTTC(state.thermoQty))
+        : 0,
+      timestamp: new Date().toISOString(),
+    };
+    const res = await fetch(API_BASE + "/submit", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+    if (!res.ok) throw new Error("Échec de l'enregistrement (" + res.status + ")");
+    return payload;
+  }
+
+  async function loadAllResponses(adminCode) {
+    const res = await fetch(API_BASE + "/admin/list?code=" + encodeURIComponent(adminCode));
+    if (!res.ok) throw new Error(res.status === 401 ? "Code d'accès invalide" : "Erreur serveur (" + res.status + ")");
+    const out = await res.json();
+    out.sort((a, b) => a.lot.localeCompare(b.lot));
+    return out;
+  }
+
+  async function deleteResponse(lot, adminCode) {
+    const res = await fetch(API_BASE + "/admin/response?lot=" + encodeURIComponent(lot) + "&code=" + encodeURIComponent(adminCode), {
+      method: "DELETE",
+    });
+    if (!res.ok) throw new Error("Échec de la suppression (" + res.status + ")");
+  }
+
+  async function resetAllResponses(adminCode) {
+    const res = await fetch(API_BASE + "/admin/reset?code=" + encodeURIComponent(adminCode), { method: "POST" });
+    if (!res.ok) throw new Error("Échec de la réinitialisation (" + res.status + ")");
+    return res.json();
+  }
+
+  function topbar(title) {
+    return '<div class="topbar"><div class="mark" id="logoMark">SW</div><div><div class="brand">Smart Watteo — AMO</div><div class="title">' + title + '</div></div></div>';
+  }
+
+  async function goToLot(lot) {
+    const existing = await loadExisting(lot[0]);
+    setState({ lot, existing, error: null, dupError: null, screen: "confirm" });
+  }
+
+  function renderIdentity() {
+    const identityOk = state.nom.trim().length > 0 && state.prenom.trim().length > 0;
+    app.innerHTML = topbar("Répartiteurs et robinets thermostatiques") + `
+      <div class="card">
+        <div class="lead">Copropriété 44/46 boulevard Diderot — merci de nous indiquer le nombre de radiateurs de votre logement et si vous souhaitez les équiper de robinets thermostatiques.</div>
+        <div class="section-label">Vos coordonnées</div>
+        <div class="field">
+          <label class="field-label">Nom</label>
+          <input id="nomInput" type="text" placeholder="ex : Vieilledent" value="${state.nom}">
+        </div>
+        <div class="field">
+          <label class="field-label">Prénom</label>
+          <input id="prenomInput" type="text" placeholder="ex : Laurent" value="${state.prenom}">
+        </div>
+        <div class="field">
+          <label class="field-label">E-mail <span style="font-weight:normal; color:var(--grey);">(facultatif)</span></label>
+          <input id="emailInput" type="email" placeholder="ex : vous@email.fr" value="${state.email}">
+        </div>
+        <div class="field">
+          <label class="field-label">Téléphone <span style="font-weight:normal; color:var(--grey);">(facultatif)</span></label>
+          <input id="telInput" type="tel" placeholder="ex : 06 12 34 56 78" value="${state.telephone}">
+        </div>
+        <div class="hint left">Utilisés uniquement pour vous recontacter si besoin au sujet de l'installation.</div>
+        <button class="primary" id="btnNext" ${!identityOk ? "disabled" : ""}>Continuer</button>
+      </div>
+      
+    `;
+    bindLogoTrigger();
+    function refreshBtn() {
+      document.getElementById("btnNext").disabled = !(state.nom.trim() && state.prenom.trim());
+    }
+    document.getElementById("nomInput").addEventListener("input", (e) => { state.nom = e.target.value; refreshBtn(); });
+    document.getElementById("prenomInput").addEventListener("input", (e) => { state.prenom = e.target.value; refreshBtn(); });
+    document.getElementById("emailInput").addEventListener("input", (e) => { state.email = e.target.value; });
+    document.getElementById("telInput").addEventListener("input", (e) => { state.telephone = e.target.value; });
+    document.getElementById("btnNext").addEventListener("click", () => {
+      if (!(state.nom.trim() && state.prenom.trim())) return;
+      setState({ screen: "entry" });
+    });
+  }
+
+  function identityRecap() {
+    return `
+      <div class="hint left" style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+        <span>Vous répondez en tant que <b style="color:var(--navy);">${state.prenom} ${state.nom}</b></span>
+        <a href="#" id="editIdentityLink" style="color:var(--green); font-weight:bold; text-decoration:none;">Modifier</a>
+      </div>
+    `;
+  }
+
+  function bindIdentityRecap() {
+    const el = document.getElementById("editIdentityLink");
+    if (el) el.addEventListener("click", (e) => { e.preventDefault(); setState({ screen: "identity" }); });
+  }
+
+  // Déclencheur d'accès à l'espace de suivi : 5 clics rapides sur le logo "SW" du bandeau.
+  // Ré-attaché après chaque rendu (même pattern que bindIdentityRecap), car app.innerHTML
+  // recrée les éléments à chaque écran — un écouteur posé une seule fois au chargement ne
+  // survit pas à ces remplacements.
+  let logoClickCount = 0;
+  let logoClickTimer = null;
+  function bindLogoTrigger() {
+    const el = document.getElementById("logoMark");
+    if (!el) return;
+    el.addEventListener("click", () => {
+      logoClickCount++;
+      clearTimeout(logoClickTimer);
+      logoClickTimer = setTimeout(() => { logoClickCount = 0; }, 3000);
+      if (logoClickCount >= 5) {
+        logoClickCount = 0;
+        tryOpenAdmin();
+      }
+    });
+  }
+
+  function renderEntryLotMode() {
+    app.innerHTML = topbar("Répartiteurs et robinets thermostatiques") + `
+      <div class="card">
+        ${identityRecap()}
+        <div class="lead">Indiquez votre numéro de lot pour retrouver votre logement.</div>
+        <label class="field-label">Votre numéro de lot</label>
+        <input id="lotInput" class="center" type="text" inputmode="numeric" placeholder="ex : 0022" maxlength="4" value="${state.lotInput}">
+        <div class="hint">Indiqué sur votre appel de charges, à côté de votre nom.</div>
+        ${state.error ? '<div class="error-box">' + state.error + '</div>' : ""}
+        <button class="primary" id="btnNext">Continuer</button>
+        <button class="ghost" id="btnSwitchMode">Je ne connais pas mon numéro de lot →</button>
+      </div>
+      
+    `;
+    bindIdentityRecap();
+    bindLogoTrigger();
+    const input = document.getElementById("lotInput");
+    input.addEventListener("input", (e) => { state.lotInput = e.target.value; });
+    input.focus();
+    document.getElementById("btnNext").addEventListener("click", async () => {
+      const lot = lotByNum(state.lotInput);
+      if (!lot) {
+        setState({ error: "Numéro de lot non reconnu. Vérifiez sur votre dernier appel de charges, ou contactez Smart Watteo (contact@smartwatteo.fr)." });
+        return;
+      }
+      await goToLot(lot);
+    });
+    document.getElementById("btnSwitchMode").addEventListener("click", () => {
+      setState({ mode: "floor", error: null, lotInput: "" });
+    });
+  }
+
+  function renderEntryFloorMode() {
+    const etages = etagesDisponibles();
+    const portes = state.etage ? portesPourEtage(state.etage) : [];
+    app.innerHTML = topbar("Répartiteurs et robinets thermostatiques") + `
+      <div class="card">
+        ${identityRecap()}
+        <div class="lead">Sélectionnez l'étage et la porte de votre logement.</div>
+        <div class="field">
+          <label class="field-label">Étage</label>
+          <select id="etageSelect">
+            <option value="">— Sélectionnez —</option>
+            ${etages.map((e) => '<option value="' + e + '"' + (state.etage === e ? " selected" : "") + '>' + e + '</option>').join("")}
+          </select>
+        </div>
+        <div class="field">
+          <label class="field-label">Porte</label>
+          <select id="porteSelect" ${!state.etage ? "disabled" : ""}>
+            <option value="">— Sélectionnez —</option>
+            ${portes.map((p) => '<option value="' + p + '"' + (state.porte === p ? " selected" : "") + '>' + cap(p) + '</option>').join("")}
+          </select>
+          <div class="hint left">Cette formulation figure sur votre titre de propriété ou le règlement de copropriété (position en sortant de l'ascenseur).</div>
+        </div>
+        ${state.error ? '<div class="error-box">' + state.error + '</div>' : ""}
+        <button class="primary" id="btnNext" ${!(state.etage && state.porte) ? "disabled" : ""}>Continuer</button>
+        <button class="ghost" id="btnSwitchMode">Je connais mon numéro de lot →</button>
+      </div>
+      
+    `;
+    bindIdentityRecap();
+    bindLogoTrigger();
+    document.getElementById("etageSelect").addEventListener("change", (e) => {
+      setState({ etage: e.target.value, porte: "" });
+    });
+    document.getElementById("porteSelect").addEventListener("change", (e) => {
+      setState({ porte: e.target.value });
+    });
+    document.getElementById("btnNext").addEventListener("click", async () => {
+      const candidates = candidatsPour(state.etage, state.porte);
+      if (candidates.length === 0) {
+        setState({ error: "Aucun lot ne correspond à cette sélection. Vérifiez votre étage et votre porte, ou basculez sur la saisie du numéro de lot." });
+        return;
+      }
+      if (candidates.length === 1) {
+        await goToLot(candidates[0]);
+        return;
+      }
+      setState({ screen: "resolveDup", dupCandidates: candidates, error: null });
+    });
+    document.getElementById("btnSwitchMode").addEventListener("click", () => {
+      setState({ mode: "lotnumber", error: null });
+    });
+  }
+
+  function renderResolveDup() {
+    const candidates = state.dupCandidates;
+    const byLabel = {};
+    candidates.forEach((c) => { (byLabel[c[1]] = byLabel[c[1]] || []).push(c); });
+    const groups = Object.values(byLabel);
+    const labels = Object.keys(byLabel);
+
+    app.innerHTML = topbar("Plusieurs lots à cet étage") + `
+      <div class="card">
+        <div class="lead">Il y a plusieurs lots à cet étage derrière cette porte. Sélectionnez celui qui correspond à votre logement ou local :</div>
+        <div class="choice-list" id="choiceList">
+          ${labels.map((label, i) => '<div class="choice-item" data-idx="' + i + '">' + label + '</div>').join("")}
+        </div>
+        <button class="ghost" id="btnBack">← Revenir en arrière</button>
+      </div>
+    `;
+    bindLogoTrigger();
+    document.getElementById("choiceList").addEventListener("click", async (e) => {
+      const item = e.target.closest(".choice-item");
+      if (!item) return;
+      const group = groups[Number(item.dataset.idx)];
+      if (group.length === 1) {
+        await goToLot(group[0]);
+      } else {
+        setState({ dupGroup: group, dupInput: "", dupError: null, screen: "resolveDupFinal" });
+      }
+    });
+    document.getElementById("btnBack").addEventListener("click", () => {
+      setState({ screen: "entry", porte: "" });
+    });
+  }
+
+  function renderResolveDupFinal() {
+    const group = state.dupGroup;
+    const hint = group.map((g) => g[0]).join(" ou ");
+    app.innerHTML = topbar("Confirmation du numéro de lot") + `
+      <div class="card">
+        <div class="lead">Plusieurs lots portent la même désignation à cet étage (${hint}). Merci d'indiquer votre numéro de lot pour confirmer — il figure sur votre appel de charges.</div>
+        <input id="dupInput" class="center" type="text" inputmode="numeric" placeholder="ex : ${group[0][0]}" maxlength="4" value="${state.dupInput}">
+        ${state.dupError ? '<div class="error-box">' + state.dupError + '</div>' : ""}
+        <button class="primary" id="btnDupNext">Continuer</button>
+        <button class="ghost" id="btnBack">← Revenir en arrière</button>
+      </div>
+    `;
+    bindLogoTrigger();
+    const input = document.getElementById("dupInput");
+    input.addEventListener("input", (e) => { state.dupInput = e.target.value; });
+    input.focus();
+    document.getElementById("btnDupNext").addEventListener("click", async () => {
+      const norm = state.dupInput.trim().replace(/[^0-9]/g, "").padStart(4, "0");
+      const match = group.find((g) => g[0] === norm);
+      if (!match) {
+        setState({ dupError: "Ce numéro ne correspond à aucun des lots proposés à cet étage." });
+        return;
+      }
+      await goToLot(match);
+    });
+    document.getElementById("btnBack").addEventListener("click", () => {
+      setState({ screen: "entry", porte: "" });
+    });
+  }
+
+  function renderConfirm() {
+    const num = state.lot[0], type = state.lot[1], etage = state.lot[2], porte = state.lot[3];
+    app.innerHTML = topbar("Confirmez votre lot") + `
+      <div class="card">
+        ${identityRecap()}
+        <div class="confirm-box">
+          <div class="lottype">${type}</div>
+          <div class="lotmeta">${etage}, ${cap(porte)}</div>
+          <div class="lotnum" style="margin-top:8px;">Lot n° ${num}</div>
+        </div>
+        ${state.existing ? '<div class="hint" style="margin-top:14px;">Une réponse a déjà été enregistrée pour ce lot le ' + new Date(state.existing.timestamp).toLocaleDateString("fr-FR") + (state.existing.prenom ? (" par " + state.existing.prenom + " " + state.existing.nom) : "") + ". Vous pouvez la consulter ou la modifier.</div>" : ""}
+        <div class="row-buttons">
+          <button class="secondary" id="btnBack">Ce n'est pas moi</button>
+          <button class="primary" id="btnGo" style="margin-top:0;">C'est bien mon lot</button>
+        </div>
+      </div>
+    `;
+    bindIdentityRecap();
+    bindLogoTrigger();
+    document.getElementById("btnBack").addEventListener("click", () => {
+      setState({ screen: "entry", lotInput: "", etage: "", porte: "", lot: null, existing: null, error: null });
+    });
+    document.getElementById("btnGo").addEventListener("click", () => {
+      if (state.existing) {
+        setState({
+          radiators: state.existing.radiators,
+          wantsThermo: state.existing.wantsThermo,
+          thermoQty: state.existing.thermoQty || state.existing.radiators,
+          thermoType: state.existing.thermoType || "manuel",
+          screen: "form",
+        });
+      } else {
+        setState({ screen: "form" });
+      }
+    });
+  }
+
+  function renderForm() {
+    const manuelTotal = state.wantsThermo ? manuelTotalTTC(state.thermoQty) : 0;
+    const tadoRobinetPart = state.wantsThermo ? tadoPriceTTC(state.thermoQty) : 0;
+    const tadoTotal = state.wantsThermo ? connecteTotalTTC(state.thermoQty) : 0;
+    app.innerHTML = topbar("Lot " + state.lot[0]) + `
+      <div class="card">
+        ${identityRecap()}
+        <div class="section-label">Vos travaux</div>
+
+        <div class="qblock">
+          <div class="qtitle">Combien de radiateurs y a-t-il dans votre logement ?</div>
+          <div class="stepper">
+            <button id="radMinus">−</button>
+            <div class="val" id="radVal">${state.radiators}</div>
+            <button id="radPlus">+</button>
+          </div>
+        </div>
+        <div class="qblock">
+          <div class="qtitle">Souhaitez-vous équiper vos radiateurs de robinets thermostatiques ?</div>
+          <div class="price-note" style="text-align:left; margin-bottom:14px;">
+            <b>Pourquoi c'est intéressant :</b><br>
+            • Jusqu'à 25 % d'économies supplémentaires sur le chauffage<br>
+            • Réglage de la température pièce par pièce<br>
+            • Tarif avantageux — achat groupé spécial copropriété<br>
+            • Offre clé en main incluant travaux de plomberie, fourniture et pose (repérage des radiateurs lors de la pose des RFC, vidange des canalisations, plomberie, pose et essai des robinets, remise en eau)
+          </div>
+          <div class="pills">
+            <div class="pill ${state.wantsThermo === true ? "active-yes" : ""}" id="pillYes">Oui</div>
+            <div class="pill ${state.wantsThermo === false ? "active-no" : ""}" id="pillNo">Non</div>
+          </div>
+          ${state.wantsThermo === true ? (
+            '<div style="margin-top:18px;"><div class="qtitle" style="font-size:14px;">Quel type de robinet thermostatique ?</div>' +
+            '<div class="choice-list">' +
+              '<div class="choice-item" id="choiceManuel" style="' + (state.thermoType === "manuel" ? "border-color:var(--green); background:var(--b1); color:var(--navy);" : "") + '">' +
+                'Manuel' +
+              '</div>' +
+              '<div class="choice-item" id="choiceConnecte" style="' + (state.thermoType === "connecte" ? "border-color:var(--green); background:var(--b1); color:var(--navy);" : "") + '">' +
+                'Connecté, pilotable à distance par smartphone' +
+              '</div>' +
+            '</div></div>' +
+            '<div style="margin-top:16px;"><div class="qtitle" style="font-size:14px;">Nombre de robinets à équiper</div>' +
+              '<div class="stepper">' +
+                '<button id="thermoMinus">−</button>' +
+                '<div class="val" id="thermoVal">' + state.thermoQty + '</div>' +
+                '<button id="thermoPlus">+</button>' +
+              '</div>' +
+              '<div class="hint left" style="margin-top:4px;">Par défaut, aligné sur le nombre de radiateurs indiqué ci-dessus (' + state.radiators + ') — vous pouvez réduire ce nombre si vous ne souhaitez pas équiper tous vos radiateurs.</div>' +
+            '</div>' +
+            (state.thermoType === "connecte" ? (
+              '<div class="price-note" style="text-align:left; margin-top:14px;">' +
+                '<b>Robinets connectés TADO X — bénéfices :</b><br>' +
+                '• Jusqu\'à 25 % d\'économies d\'énergie supplémentaires<br>' +
+                '• Pilotage à distance depuis votre smartphone de la température pièce par pièce, avec une précision de 0,1 °C<br>' +
+                '• Détection fenêtre ouverte, géolocalisation, programmation horaire intelligente individuelle par radiateur<br>' +
+                '• Garantie 10 ans TADO + 2 ans Smart Watteo, SAV local, hotline 5j/7 9h-19h<br>' +
+                '• Formule clé en main : installation, configuration réseau et formation incluses' +
+              '</div>' +
+              '<div class="price-note" style="text-align:center; padding:14px 12px;"><span style="font-size:12.5px; color:var(--grey);">Estimation totale</span><br><span style="font-size:22px; font-weight:bold; color:var(--navy);">' + fmtEUR(tadoTotal) + ' € TTC</span></div>' +
+              '<div class="price-note" style="background:var(--red-bg); color:#7A3226; text-align:left;">⚠ Nécessite un réseau Wi-Fi et un smartphone (Android/iOS) dans le logement.</div>' +
+              '<div class="hint left" style="margin-top:4px;">Détail : robinet thermostatique manuel posé par OCEA (facturé par le syndic) <b>' + fmtEUR(manuelTotal) + ' € TTC</b> + fourniture, pose et configuration du robinet connecté (formule clé en main TADO, facturée directement par Smart Watteo) <b>' + fmtEUR(tadoRobinetPart) + ' € TTC</b>. Ce dernier tarif inclut déjà une remise correspondant au robinet manuel non conservé : vous ne payez pas deux fois l\'équipement de votre radiateur.</div>'
+            ) : (
+              '<div class="price-note" style="text-align:left; margin-top:14px;">' +
+                '<b>Robinets manuels — bénéfices :</b><br>' +
+                '• Jusqu\'à 10 % d\'économies d\'énergie supplémentaires<br>' +
+                '• Pilotage manuel de la température, pièce par pièce' +
+              '</div>' +
+              '<div class="price-note" style="text-align:center; padding:14px 12px;"><span style="font-size:12.5px; color:var(--grey);">Estimation totale</span><br><span style="font-size:22px; font-weight:bold; color:var(--navy);">' + fmtEUR(manuelTotal) + ' € TTC</span></div>'
+            ))
+          ) : ""}
+        </div>
+        <button class="primary" id="btnSubmit" ${state.wantsThermo === null ? "disabled" : ""}>Envoyer ma réponse</button>
+        <button class="ghost" id="btnCancel">Annuler</button>
+      </div>
+    `;
+    bindIdentityRecap();
+    bindLogoTrigger();
+    document.getElementById("radMinus").addEventListener("click", () => {
+      const newRad = Math.max(1, state.radiators - 1);
+      setState({ radiators: newRad, thermoQty: state.wantsThermo ? Math.min(state.thermoQty, newRad) : state.thermoQty });
+    });
+    document.getElementById("radPlus").addEventListener("click", () => {
+      const newRad = Math.min(15, state.radiators + 1);
+      setState({ radiators: newRad, thermoQty: state.wantsThermo ? Math.min(state.thermoQty, newRad) : state.thermoQty });
+    });
+    document.getElementById("pillYes").addEventListener("click", () => setState({ wantsThermo: true, thermoQty: state.radiators, thermoType: state.thermoType || "manuel" }));
+    document.getElementById("pillNo").addEventListener("click", () => setState({ wantsThermo: false }));
+    if (state.wantsThermo === true) {
+      document.getElementById("thermoMinus").addEventListener("click", () => {
+        setState({ thermoQty: Math.max(1, state.thermoQty - 1) });
+      });
+      document.getElementById("thermoPlus").addEventListener("click", () => {
+        setState({ thermoQty: Math.min(state.radiators, state.thermoQty + 1) });
+      });
+      document.getElementById("choiceManuel").addEventListener("click", () => setState({ thermoType: "manuel" }));
+      document.getElementById("choiceConnecte").addEventListener("click", () => setState({ thermoType: "connecte" }));
+    }
+    document.getElementById("btnCancel").addEventListener("click", () => setState({ screen: "entry", lotInput: "", etage: "", porte: "", lot: null, existing: null }));
+    document.getElementById("btnSubmit").addEventListener("click", async (e) => {
+      if (state.wantsThermo === null) return;
+      const btn = e.target;
+      const existingErr = document.getElementById("submitError");
+      if (existingErr) existingErr.remove();
+      btn.disabled = true;
+      btn.textContent = "Envoi...";
+      try {
+        const payload = await saveResponse();
+        setState({ screen: "thanks", existing: payload });
+      } catch (err) {
+        console.error("Echec de l'enregistrement de la reponse :", err);
+        btn.disabled = false;
+        btn.textContent = "Envoyer ma réponse";
+        const box = document.createElement("div");
+        box.id = "submitError";
+        box.className = "error-box";
+        box.style.marginTop = "12px";
+        box.textContent = "L'envoi a échoué (connexion ou stockage indisponible). Réessayez, ou contactez Smart Watteo si le problème persiste (contact@smartwatteo.fr).";
+        btn.insertAdjacentElement("afterend", box);
+      }
+    });
+  }
+
+  function renderThanks() {
+    const p = state.existing;
+    app.innerHTML = topbar("Merci !") + `
+      <div class="card">
+        <div class="thankyou">
+          <div class="big-check">✓</div>
+          <h3>Réponse enregistrée</h3>
+          <div class="lead">Lot ${p.lot} — ${p.type}, ${p.etage}, ${cap(p.porte)}</div>
+        </div>
+        <div class="summary-line"><span>Nom</span><b>${p.prenom} ${p.nom}</b></div>
+        <div class="summary-line"><span>Radiateurs</span><b>${p.radiators}</b></div>
+        <div class="summary-line"><span>Robinets thermostatiques</span><b>${p.wantsThermo ? "Oui" : "Non"}</b></div>
+        ${p.wantsThermo ? '<div class="summary-line"><span>Type</span><b>' + (p.thermoType === "connecte" ? "Connecté TADO X" : "Manuel (OCEA)") + '</b></div>' : ""}
+        ${p.wantsThermo ? '<div class="summary-line"><span>Quantité souhaitée</span><b>' + p.thermoQty + '</b></div>' : ""}
+        ${p.wantsThermo ? '<div class="summary-line"><span>Estimation</span><b>' + fmtEUR(p.thermoAmount || 0) + ' € TTC</b></div>' : ""}
+        <button class="ghost" id="btnEdit">Modifier ma réponse</button>
+      </div>
+    `;
+    bindLogoTrigger();
+    document.getElementById("btnEdit").addEventListener("click", () => setState({ screen: "form" }));
+  }
+
+  async function renderAdmin() {
+    app.innerHTML = topbar("Suivi des réponses") + '<div class="spin">Chargement…</div>';
+    let responses;
+    try {
+      responses = await loadAllResponses(state.adminCode);
+    } catch (e) {
+      app.innerHTML = topbar("Suivi des réponses") + '<div class="admin-wrap"><div class="price-note" style="background:var(--red-bg); color:#7A3226;">Erreur de chargement : ' + e.message + '</div><button class="ghost" id="btnBackHome" style="margin-top:12px;">← Retour au sondage</button></div>';
+      document.getElementById("btnBackHome").addEventListener("click", () => setState({ screen: "entry", lotInput: "", etage: "", porte: "", lot: null, adminCode: null }));
+      bindLogoTrigger();
+      return;
+    }
+    const total = LOTS.length;
+    const pct = Math.round((responses.length / total) * 100);
+    const totRad = responses.reduce((s, r) => s + (r.radiators || 0), 0);
+    const totThermo = responses.reduce((s, r) => s + (r.wantsThermo ? r.thermoQty : 0), 0);
+    const totManuelTTC = responses.reduce((s, r) => s + (r.wantsThermo && r.thermoType !== "connecte" ? (r.thermoAmount || manuelTotalTTC(r.thermoQty)) : 0), 0);
+    const totConnecteTTC = responses.reduce((s, r) => s + (r.wantsThermo && r.thermoType === "connecte" ? (r.thermoAmount || connecteTotalTTC(r.thermoQty)) : 0), 0);
+    const nbConnecte = responses.filter((r) => r.wantsThermo && r.thermoType === "connecte").length;
+
+    const rows = responses.map((r) =>
+      "<tr><td>" + r.lot + "</td><td>" + r.type + "</td><td>" + r.etage + "</td><td>" + cap(r.porte) + "</td><td>" + (r.prenom || "") + " " + (r.nom || "") + "</td><td>" +
+      (r.email || "—") + "</td><td>" + (r.telephone || "—") + "</td><td>" + r.radiators + "</td><td>" +
+      (r.wantsThermo ? "Oui" : "Non") + "</td><td>" + (r.wantsThermo ? (r.thermoType === "connecte" ? "Connecté" : "Manuel") : "—") + "</td><td>" + (r.wantsThermo ? r.thermoQty : "—") + "</td><td>" +
+      new Date(r.timestamp).toLocaleDateString("fr-FR") + "</td><td><button class=\"del-row\" data-lot=\"" + r.lot + "\" style=\"border:1px solid #C00000; color:#C00000; background:#fff; border-radius:6px; padding:3px 8px; font-size:11px; cursor:pointer;\">Supprimer</button></td></tr>"
+    ).join("");
+
+    app.innerHTML = topbar("Suivi des réponses") + `
+      <div class="admin-wrap">
+        <div class="admin-progress">
+          <div style="display:flex; justify-content:space-between; font-size:13.5px;">
+            <span><b>${responses.length}</b> / ${total} lots ont répondu</span>
+            <span>${pct}%</span>
+          </div>
+          <div class="bar-bg"><div class="bar-fg" style="width:${pct}%"></div></div>
+        </div>
+        <div class="totals">
+          <div class="tbox"><div class="n">${totRad}</div><div class="l">radiateurs déclarés</div></div>
+          <div class="tbox"><div class="n">${totThermo}</div><div class="l">robinets demandés</div></div>
+          <div class="tbox"><div class="n">${nbConnecte}</div><div class="l">lots en connecté</div></div>
+        </div>
+        <div class="totals">
+          <div class="tbox"><div class="n">${fmtEUR(totManuelTTC)} €</div><div class="l">manuel — estim. TTC (voté)</div></div>
+          <div class="tbox"><div class="n">${totConnecteTTC.toLocaleString("fr-FR")} €</div><div class="l">connecté — estim. TTC (individuel)</div></div>
+        </div>
+        <div class="table-scroll">
+          <table class="admin-table">
+            <thead><tr><th>Lot</th><th>Type</th><th>Étage</th><th>Porte</th><th>Nom</th><th>E-mail</th><th>Tél.</th><th>Rad.</th><th>RTH ?</th><th>Robinet</th><th>Qté</th><th>Date</th><th>Action</th></tr></thead>
+            <tbody>${rows || '<tr><td colspan="13" style="text-align:center; color:#999; padding:16px 0;">Aucune reponse pour le moment</td></tr>'}</tbody>
+          </table>
+        </div>
+        <button class="primary" id="btnCopy">Copier en TSV (coller dans Excel)</button>
+        <button class="ghost" id="btnResetAll" style="border-color:#C00000; color:#C00000;">Tout réinitialiser (supprime toutes les réponses)</button>
+        <button class="ghost" id="btnBackHome">← Retour au sondage</button>
+      </div>
+    `;
+    document.getElementById("btnBackHome").addEventListener("click", () => setState({ screen: "entry", lotInput: "", etage: "", porte: "", lot: null }));
+    bindLogoTrigger();
+    document.querySelectorAll(".del-row").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const lot = btn.getAttribute("data-lot");
+        customConfirm("Supprimer la réponse du lot " + lot + " ? Cette action est définitive.", async () => {
+          try {
+            await deleteResponse(lot, state.adminCode);
+          } catch (e) {
+            // erreur réseau — on retente le rendu quand même
+          }
+          renderAdmin();
+        });
+      });
+    });
+    document.getElementById("btnResetAll").addEventListener("click", () => {
+      customConfirm(
+        "Supprimer TOUTES les réponses enregistrées (" + responses.length + ") ? Cette action est définitive — à utiliser uniquement pour effacer des tests avant le lancement officiel.",
+        () => {
+          customConfirm(
+            "Confirmation finale : toutes les réponses résidents actuellement stockées seront perdues. Continuer ?",
+            async () => {
+              try {
+                await resetAllResponses(state.adminCode);
+              } catch (e) {
+                // erreur réseau — on retente le rendu quand même
+              }
+              renderAdmin();
+            }
+          );
+        }
+      );
+    });
+    document.getElementById("btnCopy").addEventListener("click", async () => {
+      const TAB = String.fromCharCode(9);
+      const NL = String.fromCharCode(10);
+      const header = ["Lot", "Type", "Etage", "Porte", "Nom", "Prenom", "Email", "Telephone", "Radiateurs", "Robinets thermostatiques", "Type robinet", "Quantite", "Estimation", "Date"].join(TAB);
+      const lines = responses.map((r) =>
+        [r.lot, r.type, r.etage, cap(r.porte), r.nom || "", r.prenom || "", r.email || "", r.telephone || "", r.radiators, r.wantsThermo ? "Oui" : "Non", r.wantsThermo ? (r.thermoType === "connecte" ? "Connecte TADO X" : "Manuel OCEA") : "", r.wantsThermo ? r.thermoQty : 0, r.wantsThermo ? fmtEUR(r.thermoAmount || 0) + " EUR TTC" : "", new Date(r.timestamp).toLocaleDateString("fr-FR")].join(TAB)
+      );
+      const tsv = [header].concat(lines).join(NL);
+      try {
+        await navigator.clipboard.writeText(tsv);
+        const btn = document.getElementById("btnCopy");
+        btn.textContent = "Copié ✓";
+        setTimeout(() => { btn.textContent = "Copier en TSV (coller dans Excel)"; }, 1800);
+      } catch (e) {
+        customNotice("Copie impossible automatiquement — sélectionnez le tableau manuellement.");
+      }
+    });
+  }
+
+  // Fenêtres modales maison, indépendantes de window.prompt/alert/confirm — ces dialogues
+  // natifs sont bloqués silencieusement dans une iframe sandboxée sans la permission
+  // "allow-modals", ce qui est très probablement le cas des artifacts publiés sur claude.ai.
+  function closeCustomModal() {
+    const ov = document.getElementById("customModalOverlay");
+    if (ov) ov.remove();
+  }
+  function showCustomModal(opts) {
+    closeCustomModal();
+    const overlay = document.createElement("div");
+    overlay.id = "customModalOverlay";
+    overlay.style.cssText = "position:fixed; inset:0; background:rgba(20,30,15,0.5); display:flex; align-items:center; justify-content:center; z-index:9999; padding:20px;";
+    overlay.innerHTML =
+      '<div style="background:#fff; border-radius:14px; padding:22px; max-width:340px; width:100%; box-shadow:0 10px 40px rgba(0,0,0,0.25);">' +
+        '<div style="font-size:14.5px; color:#2D5A1B; margin-bottom:14px; white-space:pre-line; line-height:1.4;">' + opts.message + '</div>' +
+        (opts.showInput ? '<input id="customModalInput" type="' + (opts.inputType || "text") + '" style="width:100%; box-sizing:border-box; padding:11px; border:1px solid #ccc; border-radius:8px; margin-bottom:14px; font-size:15px;">' : '') +
+        '<div style="display:flex; gap:10px;">' +
+          (opts.hideCancel ? '' : '<button id="customModalCancel" style="flex:1; padding:11px; border-radius:8px; border:1px solid #ccc; background:#fff; cursor:pointer; font-size:14px;">' + (opts.cancelLabel || "Annuler") + '</button>') +
+          '<button id="customModalConfirm" style="flex:1; padding:11px; border-radius:8px; border:none; background:#488A3F; color:#fff; font-weight:bold; cursor:pointer; font-size:14px;">' + (opts.confirmLabel || "OK") + '</button>' +
+        '</div>' +
+      '</div>';
+    document.body.appendChild(overlay);
+    const input = document.getElementById("customModalInput");
+    if (input) input.focus();
+    const cancelBtn = document.getElementById("customModalCancel");
+    if (cancelBtn) cancelBtn.addEventListener("click", () => { closeCustomModal(); if (opts.onCancel) opts.onCancel(); });
+    document.getElementById("customModalConfirm").addEventListener("click", () => {
+      const val = input ? input.value : true;
+      closeCustomModal();
+      opts.onConfirm(val);
+    });
+    if (input) {
+      input.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") document.getElementById("customModalConfirm").click();
+      });
+    }
+  }
+  function customConfirm(message, onYes, onNo) {
+    showCustomModal({ message, showInput: false, confirmLabel: "Confirmer", cancelLabel: "Annuler",
+      onConfirm: () => onYes && onYes(), onCancel: () => onNo && onNo() });
+  }
+  function customNotice(message) {
+    showCustomModal({ message, showInput: false, hideCancel: true, confirmLabel: "OK", onConfirm: () => {} });
+  }
+
+  // Accès à l'espace de suivi : volontairement non lié depuis l'interface (pas de lien visible)
+  // pour éviter qu'un résident y accède par simple clic. Déclenché par 5 clics rapides sur le
+  // logo "SW" (voir bindLogoTrigger). Le code est désormais vérifié côté serveur par le Worker
+  // (voir /admin/*) — contrairement à la version précédente, il n'est plus visible dans le
+  // source de la page : une vraie protection, pas juste un frein.
+  function tryOpenAdmin(errorMsg) {
+    showCustomModal({
+      message: (errorMsg ? errorMsg + "\n\n" : "") + "Code d'accès Espace Smart Watteo :",
+      showInput: true,
+      inputType: "password",
+      confirmLabel: "Valider",
+      onConfirm: async (code) => {
+        if (!code) return;
+        try {
+          await loadAllResponses(code.trim()); // valide le code côté serveur avant d'ouvrir l'écran
+          setState({ screen: "admin", adminCode: code.trim() });
+        } catch (e) {
+          tryOpenAdmin("Code incorrect.");
+        }
+      },
+    });
+  }
+
+  function render() {
+    if (state.screen === "identity") return renderIdentity();
+    if (state.screen === "entry") return state.mode === "lotnumber" ? renderEntryLotMode() : renderEntryFloorMode();
+    if (state.screen === "resolveDup") return renderResolveDup();
+    if (state.screen === "resolveDupFinal") return renderResolveDupFinal();
+    if (state.screen === "confirm") return renderConfirm();
+    if (state.screen === "form") return renderForm();
+    if (state.screen === "thanks") return renderThanks();
+    if (state.screen === "admin") return renderAdmin();
+  }
+
+  render();
+})();
+</script>
+</body>
+</html>
