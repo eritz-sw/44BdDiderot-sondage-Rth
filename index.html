@@ -712,6 +712,17 @@
       const btn = e.target;
       const existingErr = document.getElementById("submitError");
       if (existingErr) existingErr.remove();
+      const emailOk = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test((state.email || "").trim());
+      if (!emailOk) {
+        const box = document.createElement("div");
+        box.id = "submitError";
+        box.className = "error-box";
+        box.style.marginTop = "12px";
+        box.textContent = "L'adresse e-mail saisie n'est pas valide — merci de la corriger pour recevoir votre confirmation.";
+        btn.insertAdjacentElement("afterend", box);
+        document.getElementById("emailInput").focus();
+        return;
+      }
       btn.disabled = true;
       btn.textContent = "Envoi...";
       try {
